@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DungeonForge — gerador e editor de masmorras para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#17121f;color:#f0eaf8}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#221833;border-bottom:3px solid #7b4bb7;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#2e2145;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#c39bf5}
+  .sub{opacity:.85;font-size:.95rem;margin-top:2px}
+  main{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  .layout>*{min-width:0}
+  .card{background:#221833;border:1px solid #3c2a5e;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#c39bf5}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.9}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #4a3670;background:#17121f;color:#f0eaf8}
+  input[type=range]{padding:0}
+  button{background:#7b4bb7;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#8f5cc9} button.sec{background:#3c2a5e} button.sec:hover{background:#4a3670}
+  button.ativo{background:#c39bf5;color:#221833;font-weight:700}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .tools button{font-size:.85rem;padding:8px 4px}
+  #boardWrap{overflow:auto;border-radius:10px;background:#0d0a14}
+  #board{width:100%;height:auto;display:block;background:#0d0a14;border-radius:10px;touch-action:none;cursor:crosshair}
+  .presets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .presets button{font-size:.85rem;padding:8px 4px}
+  #minimap{display:block;margin-top:10px;border:1px solid #3c2a5e;border-radius:8px;background:#0d0a14;image-rendering:pixelated;max-width:100%}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:12px}
+  .stat{background:#17121f;border:1px solid #3c2a5e;border-radius:10px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:1.25rem;color:#c39bf5}
+  .stat span{font-size:.75rem;opacity:.85}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffd479}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 4px;border-bottom:1px solid #3c2a5e}
+  .lista button{padding:5px 9px;font-size:.82rem}
+  .dpad{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center;margin-top:10px}
+  .dpad button{padding:12px 0;font-size:1.1rem}
+  .dpad .vazio{visibility:hidden}
+  footer{text-align:center;padding:18px;opacity:.75;font-size:.88rem}
+  @media(max-width:820px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" title="Lia"></canvas>
+  <div>
+    <h1>🏰 Dungeon<span class="forge">Forge</span></h1>
+    <div class="sub">Gerador e editor de masmorras para jogos — salas, corredores, armadilhas, baús e um herói para testar o caminho.</div>
+  </div>
+</header>
+<main class="layout">
+  <aside>
+    <div class="card">
+      <h2>🎲 Gerar masmorra</h2>
+      <label for="nome">Nome</label>
+      <input id="nome" type="text">
+      <label for="tema">Tema</label>
+      <select id="tema">
+        <option value="cripta">🪦 Cripta</option>
+        <option value="caverna">🪨 Caverna</option>
+        <option value="templo">🏛️ Templo</option>
+        <option value="gelo">🧊 Gelo</option>
+      </select>
+      <label for="seed">Semente (seed)</label>
+      <div class="row" style="margin-top:0">
+        <input id="seed" type="number" value="42" style="flex:2 1 120px">
+        <button id="btnCopiarSeed" class="sec" title="Copiar seed">📋 Copiar seed</button>
+      </div>
+      <label>Tamanho da masmorra</label>
+      <div class="presets" id="presetsTamanho">
+        <button class="sec" data-size="pequena">🏠 Pequena</button>
+        <button class="sec" data-size="media">🏰 Média</button>
+        <button class="sec" data-size="grande">🗺️ Grande</button>
+        <button class="sec" data-size="enorme">🌋 Enorme</button>
+      </div>
+      <label for="largura">Largura da grade: <b id="larguraVal">48</b></label>
+      <input id="largura" type="range" min="32" max="80" step="4" value="48">
+      <label for="altura">Altura da grade: <b id="alturaVal">32</b></label>
+      <input id="altura" type="range" min="22" max="56" step="2" value="32">
+      <label for="salas">Salas: <b id="salasVal">9</b></label>
+      <input id="salas" type="range" min="4" max="20" value="9">
+      <label for="salaMin">Tamanho mín. da sala: <b id="salaMinVal">4</b></label>
+      <input id="salaMin" type="range" min="3" max="8" value="4">
+      <label for="salaMax">Tamanho máx. da sala: <b id="salaMaxVal">8</b></label>
+      <input id="salaMax" type="range" min="5" max="14" value="8">
+      <label for="loops">Corredores extras (laços): <b id="loopsVal">2</b></label>
+      <input id="loops" type="range" min="0" max="10" value="2">
+      <div class="row">
+        <button id="btnGerar">🎲 Gerar com a seed</button>
+        <button id="btnAleatoria" class="sec">🔀 Seed aleatória</button>
+      </div>
+      <p style="font-size:.85rem;opacity:.85">Mesma seed + mesmos parâmetros = mesma masmorra, sempre. Ótimo para compartilhar fases.</p>
+    </div>
+
+    <div class="card">
+      <h2>🖌️ Ferramentas de edição</h2>
+      <div class="tools" id="tools"></div>
+      <p style="font-size:.85rem;opacity:.85">Clique ou arraste no mapa. Entrada e saída são únicas: colocar de novo move a anterior.</p>
+    </div>
+
+    <div class="card">
+      <h2>🗡️ Testar jogando</h2>
+      <div class="row" style="margin-top:0">
+        <button id="btnTestar">▶️ Entrar na masmorra</button>
+        <button id="btnSairTeste" class="sec" disabled>⏹️ Sair do teste</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="heroHp">–</b><span>HP do herói</span></div>
+        <div class="stat"><b id="heroOuro">–</b><span>ouro</span></div>
+        <div class="stat"><b id="heroPassos">–</b><span>passos</span></div>
+      </div>
+      <div class="dpad">
+        <span class="vazio"></span><button data-dir="0,-1" aria-label="cima">⬆️</button><span class="vazio"></span>
+        <button data-dir="-1,0" aria-label="esquerda">⬅️</button><button data-dir="0,1" aria-label="baixo">⬇️</button><button data-dir="1,0" aria-label="direita">➡️</button>
+      </div>
+      <p style="font-size:.85rem;opacity:.85">Setas ou WASD também funcionam. Armadilha: −2 HP · inimigo: −1 HP · baú: +10 de ouro. Chegue à saída 🚪 sem zerar o HP!</p>
+    </div>
+
+    <div class="card">
+      <h2>📚 Biblioteca</h2>
+      <ul class="lista" id="biblioteca"></ul>
+      <div class="row">
+        <button id="btnNova" class="sec">➕ Nova masmorra</button>
+        <button id="btnDuplicar" class="sec">📄 Duplicar</button>
+        <button id="btnExcluir" class="sec">🗑️ Excluir</button>
+      </div>
+      <div class="row">
+        <button id="btnExportar">⬇️ Exportar JSON</button>
+        <button id="btnImportar" class="sec">⬆️ Importar JSON</button>
+        <input id="arquivo" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="row">
+        <button id="btnAscii" class="sec">🔤 Exportar ASCII</button>
+        <button id="btnPng" class="sec">🖼️ Exportar PNG</button>
+      </div>
+    </div>
+  </aside>
+
+  <section>
+    <div class="card">
+      <h2 id="tituloMapa">Masmorra</h2>
+      <div id="boardWrap"><canvas id="board" width="960" height="640"></canvas></div>
+      <div class="row">
+        <button id="btnZoomOut" class="sec" title="Diminuir zoom">➖ Zoom</button>
+        <button id="btnZoomFit" class="sec" title="Ajustar à largura">⛶ Ajustar</button>
+        <button id="btnZoomIn" class="sec" title="Aumentar zoom">➕ Zoom</button>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="stats">
+        <div class="stat"><b id="stSalas">–</b><span>salas geradas</span></div>
+        <div class="stat"><b id="stChao">–</b><span>células de chão</span></div>
+        <div class="stat"><b id="stPortas">–</b><span>portas</span></div>
+        <div class="stat"><b id="stArmadilhas">–</b><span>armadilhas</span></div>
+        <div class="stat"><b id="stBaus">–</b><span>baús</span></div>
+        <div class="stat"><b id="stInimigos">–</b><span>inimigos + chefe</span></div>
+        <div class="stat"><b id="stCaminho">–</b><span>passos até a saída</span></div>
+        <div class="stat"><b id="stPct">–</b><span>% explorável</span></div>
+        <div class="stat"><b id="stConn">–</b><span>conectividade</span></div>
+      </div>
+      <canvas id="minimap" width="192" height="128" title="Minimapa"></canvas>
+    </div>
+  </section>
+</main>
+<footer>DungeonForge 1.0.0 · arquivo único, zero dependências · feito com 💙 no Brasil 🇧🇷</footer>
+
+<script>
+"use strict";
+/* dungeonforge — gerador procedural de masmorras (arquivo único, zero dependências) */
+const TAMANHOS={pequena:{w:36,h:24,rooms:7},media:{w:48,h:32,rooms:9},
+  grande:{w:64,h:44,rooms:13},enorme:{w:80,h:56,rooms:16}};
+function dims(d){return{w:(d.grid&&d.grid[0]?d.grid[0].length:d.w)||48,
+  h:(d.grid?d.grid.length:d.h)||32};}
+const TEMAS={
+  cripta:{parede:"#3a3350",paredeTopo:"#554a78",chao:"#241d38",chaoAlt:"#2a2242"},
+  caverna:{parede:"#4a3a2c",paredeTopo:"#6e563e",chao:"#2c2118",chaoAlt:"#33261b"},
+  templo:{parede:"#6e5a33",paredeTopo:"#9a7d45",chao:"#3d3220",chaoAlt:"#463a25"},
+  gelo:{parede:"#3d5a78",paredeTopo:"#5f87ad",chao:"#22374c",chaoAlt:"#29415a"}
+};
+const MARCADORES={
+  porta:{emoji:"🚪",nome:"Porta"},armadilha:{emoji:"⚠️",nome:"Armadilha"},
+  bau:{emoji:"🧰",nome:"Baú"},inimigo:{emoji:"👾",nome:"Inimigo"},
+  chefe:{emoji:"👹",nome:"Chefe"},entrada:{emoji:"🏁",nome:"Entrada"},
+  saida:{emoji:"🌀",nome:"Saída"},tocha:{emoji:"🔥",nome:"Tocha"}
+};
+const FERRAMENTAS=[
+  ["chao","⬜ Chão"],["parede","🧱 Parede"],["porta","🚪 Porta"],["armadilha","⚠️ Armadilha"],
+  ["bau","🧰 Baú"],["inimigo","👾 Inimigo"],["chefe","👹 Chefe"],["entrada","🏁 Entrada"],
+  ["saida","🌀 Saída"],["tocha","🔥 Tocha"],["apagar","🧽 Apagar"]
+];
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+
+let uid=1;
+function rng(seed){let a=seed>>>0||1;return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function novaMasmorra(nome){return{id:uid++,name:nome||"Nova masmorra",theme:"cripta",seed:42,rooms:0,
+  w:48,h:32,gen:{rooms:9,roomMin:4,roomMax:8,loops:2},
+  grid:Array.from({length:32},()=>"#".repeat(48)),markers:[]};}
+function gerar(d,seed,nSalas,roomMin,roomMax,loops){
+  const W=d.w||48,H=d.h||32;
+  const rand=rng(seed),grid=Array.from({length:H},()=>Array(W).fill("#")),salas=[];
+  const minS=Math.max(3,roomMin||4),maxS=Math.max(minS,roomMax||8);
+  for(let tent=0;tent<300&&salas.length<nSalas;tent++){
+    const w=minS+Math.floor(rand()*(maxS-minS+1)),h=minS+Math.floor(rand()*(maxS-minS+1));
+    const x=1+Math.floor(rand()*(W-w-2)),y=1+Math.floor(rand()*(H-h-2));
+    if(salas.some(s=>x<s.x+s.w+1&&x+w+1>s.x&&y<s.y+s.h+1&&y+h+1>s.y))continue;
+    salas.push({x,y,w,h,cx:x+Math.floor(w/2),cy:y+Math.floor(h/2)});
+    for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)grid[j][i]=".";
+  }
+  function corredor(a,b){
+    let x=a.cx,y=a.cy;const horizPrimeiro=rand()<0.5;
+    const passoH=()=>{while(x!==b.cx){grid[y][x]=".";x+=Math.sign(b.cx-x);}grid[y][x]=".";};
+    const passoV=()=>{while(y!==b.cy){grid[y][x]=".";y+=Math.sign(b.cy-y);}grid[y][x]=".";};
+    if(horizPrimeiro){passoH();passoV();}else{passoV();passoH();}
+  }
+  for(let i=1;i<salas.length;i++)corredor(salas[i-1],salas[i]);
+  for(let i=0;i<loops&&salas.length>2;i++){
+    const a=salas[Math.floor(rand()*salas.length)],b=salas[Math.floor(rand()*salas.length)];
+    if(a!==b)corredor(a,b);
+  }
+  // garantia de conectividade: todo o chão alcançável a partir da 1ª sala
+  if(salas.length){
+    const alcanca=()=>{const v=new Set([salas[0].cx+","+salas[0].cy]),f=[salas[0]];
+      while(f.length){const p=f.pop();
+        for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x!==undefined?p.x+dx:p.cx+dx,
+          y=p.y!==undefined?p.y+dy:p.cy+dy,k=x+","+y;
+          if(x<0||y<0||x>=W||y>=H||grid[y][x]==="#"||v.has(k))continue;
+          v.add(k);f.push({x,y});}}return v;};
+    for(let guarda=0;guarda<50;guarda++){
+      const v=alcanca();let alvo=null;
+      for(let y=0;y<H&&!alvo;y++)for(let x=0;x<W;x++)
+        if(grid[y][x]==="."&&!v.has(x+","+y)){alvo={cx:x,cy:y};break;}
+      if(!alvo)break;
+      corredor(salas[0],alvo);
+    }
+  }
+  d.grid=grid.map(r=>r.join(""));d.rooms=salas.length;d.seed=seed;d.markers=[];
+  d.gen={rooms:nSalas,roomMin:minS,roomMax:maxS,loops};
+  if(!salas.length)return d;
+  const inicio=salas[0],fim=salas[salas.length-1];
+  const por=(x,y,tipo)=>{if(!d.markers.some(m=>m.x===x&&m.y===y))d.markers.push({x,y,type:tipo});};
+  por(inicio.cx,inicio.cy,"entrada");por(fim.cx,fim.cy,"saida");
+  por(Math.min(fim.x+fim.w-1,fim.cx+1),fim.cy,"chefe");
+  const chao=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)if(grid[y][x]===".")chao.push({x,y});
+  const longe=p=>Math.abs(p.x-inicio.cx)+Math.abs(p.y-inicio.cy)>6;
+  const embaralha=arr=>{for(let i=arr.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}return arr;};
+  const livres=embaralha(chao.filter(longe));
+  let idx=0;const pega=(tipo,n)=>{for(let k=0;k<n&&idx<livres.length;idx++){const p=livres[idx];
+    if(!d.markers.some(m=>m.x===p.x&&m.y===p.y)){por(p.x,p.y,tipo);k++;}}};
+  pega("bau",Math.max(2,Math.floor(salas.length/3)));
+  pega("inimigo",salas.length);
+  pega("armadilha",Math.max(2,Math.floor(salas.length/2)));
+  // portas: chão estrangulado entre paredes opostas
+  const portas=embaralha(chao.filter(p=>{
+    const ns=grid[p.y-1][p.x]==="#"&&grid[p.y+1][p.x]==="#"&&grid[p.y][p.x-1]==="."&&grid[p.y][p.x+1]===".";
+    const eo=grid[p.y][p.x-1]==="#"&&grid[p.y][p.x+1]==="#"&&grid[p.y-1][p.x]==="."&&grid[p.y+1][p.x]===".";
+    return (ns||eo)&&longe(p)&&!d.markers.some(m=>m.x===p.x&&m.y===p.y);
+  }));
+  portas.slice(0,Math.min(8,salas.length)).forEach(p=>por(p.x,p.y,"porta"));
+  // tochas: paredes encostadas no chão, espaçadas
+  const paredes=[];
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++)
+    if(grid[y][x]==="#"&&(grid[y-1][x]==="."||grid[y+1][x]==="."||grid[y][x-1]==="."||grid[y][x+1]==="."))
+      paredes.push({x,y});
+  const tochas=[];
+  for(const p of embaralha(paredes)){
+    if(tochas.length>=Math.min(14,salas.length+4))break;
+    if(tochas.some(t=>Math.abs(t.x-p.x)+Math.abs(t.y-p.y)<6))continue;
+    tochas.push(p);por(p.x,p.y,"tocha");
+  }
+  return d;
+}
+function caminho(d){
+  const{w:W,h:H}=dims(d);
+  const ini=d.markers.find(m=>m.type==="entrada"),fim=d.markers.find(m=>m.type==="saida");
+  if(!ini||!fim)return -1;
+  const dist=new Map([[ini.x+","+ini.y,0]]),fila=[ini];
+  while(fila.length){const p=fila.shift(),distP=dist.get(p.x+","+p.y);
+    if(p.x===fim.x&&p.y===fim.y)return distP;
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=x+","+y;
+      if(x<0||y<0||x>=W||y>=H||d.grid[y][x]==="#"||dist.has(k))continue;
+      dist.set(k,distP+1);fila.push({x,y});}}
+  return -1;
+}
+
+function conectividade(d){
+  const{w:W,h:H}=dims(d);
+  const ini=d.markers.find(m=>m.type==="entrada");
+  let chao=0;for(const r of d.grid)for(const c of r)if(c===".")chao++;
+  if(!ini||!chao)return{chao,alcancado:0,total:chao};
+  const v=new Set([ini.x+","+ini.y]),f=[ini];
+  while(f.length){const p=f.pop();
+    for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy,k=x+","+y;
+      if(x<0||y<0||x>=W||y>=H||d.grid[y][x]==="#"||v.has(k))continue;
+      v.add(k);f.push({x,y});}}
+  return{chao,alcancado:v.size,total:chao};
+}
+let state={sets:[],currentId:null};
+let ferramenta="chao",heroi=null,desenhando=false;
+const $=id=>document.getElementById(id);
+function cur(){return state.sets.find(s=>s.id===state.currentId)||state.sets[0];}
+function salvar(){try{localStorage.setItem("dungeonforge",JSON.stringify(state));}catch(e){}}
+function carregar(){
+  try{const raw=localStorage.getItem("dungeonforge");
+    if(raw){const s=JSON.parse(raw);
+      if(s&&Array.isArray(s.sets)&&s.sets.length){state=s;
+        for(const d of state.sets){const dm=dims(d);d.w=dm.w;d.h=dm.h;
+          if(!d.gen)d.gen={rooms:9,roomMin:4,roomMax:8,loops:2};}
+        uid=Math.max(...state.sets.map(x=>x.id))+1;return;}}}catch(e){}
+  const d=novaMasmorra("Masmorra de Aurel");gerar(d,42,9,4,8,2);
+  state={sets:[d],currentId:d.id};salvar();
+}
+function msg(t){$("msg").textContent=t;}
+function desenhar(){
+  const d=cur(),{w:W,h:H}=dims(d),CELL=960/W,board=$("board");
+  if(board.width!==960||board.height!==Math.round(960*H/W)){board.width=960;board.height=Math.round(960*H/W);}
+  const ctx=board.getContext("2d"),tema=TEMAS[d.theme]||TEMAS.cripta;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    if(d.grid[y][x]==="#"){ctx.fillStyle=tema.parede;ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+      ctx.fillStyle=tema.paredeTopo;ctx.fillRect(x*CELL,y*CELL,CELL,Math.max(2,CELL/5));}
+    else{ctx.fillStyle=(x+y)%2?tema.chao:tema.chaoAlt;ctx.fillRect(x*CELL,y*CELL,CELL,CELL);}
+  }
+  ctx.font=Math.max(9,CELL*0.75)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  for(const m of d.markers){
+    if(heroi&&heroi.usados.has(m.x+","+m.y)&&["bau","armadilha","inimigo","chefe"].includes(m.type))continue;
+    ctx.fillText(MARCADORES[m.type].emoji,m.x*CELL+CELL/2,m.y*CELL+CELL/2+1);
+  }
+  if(heroi){ctx.font=Math.max(10,CELL*0.85)+"px serif";ctx.fillText("🧙",heroi.x*CELL+CELL/2,heroi.y*CELL+CELL/2+1);}
+  desenharMinimapa(d,tema);
+  atualizarStats();
+}
+function desenharMinimapa(d,tema){
+  const mm=$("minimap");if(!mm)return;
+  const{w:W,h:H}=dims(d),ctx=mm.getContext("2d");
+  const s=Math.min(mm.width/W,mm.height/H),ox=(mm.width-W*s)/2,oy=(mm.height-H*s)/2;
+  ctx.fillStyle="#0d0a14";ctx.fillRect(0,0,mm.width,mm.height);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)
+    if(d.grid[y][x]==="."){ctx.fillStyle=tema.paredeTopo;ctx.fillRect(ox+x*s,oy+y*s,Math.ceil(s),Math.ceil(s));}
+  for(const m of d.markers){
+    if(m.type==="entrada")ctx.fillStyle="#3ddc97";
+    else if(m.type==="saida"||m.type==="chefe")ctx.fillStyle="#ff6b6b";
+    else if(m.type==="bau")ctx.fillStyle="#ffd23f";
+    else continue;
+    ctx.fillRect(ox+m.x*s-1,oy+m.y*s-1,Math.max(3,s+1),Math.max(3,s+1));
+  }
+}
+function conta(tipo){return cur().markers.filter(m=>m.type===tipo).length;}
+function atualizarStats(){
+  const d=cur();
+  $("tituloMapa").textContent="🏰 "+d.name+" · seed "+d.seed;
+  $("stSalas").textContent=d.rooms||0;
+  $("stChao").textContent=d.grid.join("").split(".").length-1;
+  $("stPortas").textContent=conta("porta");
+  $("stArmadilhas").textContent=conta("armadilha");
+  $("stBaus").textContent=conta("bau");
+  $("stInimigos").textContent=conta("inimigo")+conta("chefe");
+  const c=caminho(d);
+  $("stCaminho").textContent=c<0?"sem caminho!":c;
+  const{w:W,h:H}=dims(d),conn=conectividade(d);
+  $("stPct").textContent=Math.round(conn.chao/(W*H)*100)+"%";
+  $("stConn").textContent=conn.alcancado>=conn.total?"100% ✓":
+    Math.round(conn.alcancado/Math.max(1,conn.total)*100)+"%";
+  $("heroHp").textContent=heroi?heroi.hp:"–";
+  $("heroOuro").textContent=heroi?heroi.ouro:"–";
+  $("heroPassos").textContent=heroi?heroi.passos:"–";
+  $("btnSairTeste").disabled=!heroi;
+}
+function sincronizarCampos(){
+  const d=cur(),{w:W,h:H}=dims(d),g=d.gen||{rooms:9,roomMin:4,roomMax:8,loops:2};
+  $("nome").value=d.name;$("tema").value=d.theme;$("seed").value=d.seed;
+  $("largura").value=W;$("altura").value=H;$("salas").value=g.rooms;
+  $("salaMin").value=g.roomMin;$("salaMax").value=g.roomMax;$("loops").value=g.loops;
+  if(window.__rotulos)window.__rotulos();
+  desenhar();renderBiblioteca();
+}
+function renderBiblioteca(){
+  const ul=$("biblioteca");ul.innerHTML="";
+  for(const s of state.sets){
+    const li=document.createElement("li");
+    const nome=document.createElement("span");
+    nome.textContent=(s.id===state.currentId?"▶ ":"")+s.name;
+    const btn=document.createElement("button");btn.className="sec";btn.textContent="Abrir";
+    btn.onclick=()=>{state.currentId=s.id;heroi=null;salvar();sincronizarCampos();msg("Masmorra “"+s.name+"” aberta.");};
+    li.append(nome,btn);ul.appendChild(li);
+  }
+}
+function aplicarFerramenta(x,y){
+  const d=cur(),{w:W,h:H}=dims(d);if(x<0||y<0||x>=W||y>=H)return;
+  const linhas=d.grid.map(r=>r.split(""));
+  const marcadorEm=d.markers.find(m=>m.x===x&&m.y===y);
+  if(ferramenta==="parede"){
+    if(marcadorEm&&(marcadorEm.type==="entrada"||marcadorEm.type==="saida")){
+      msg("Não dá para murar a entrada/saída — mova ela antes.");return;}
+    linhas[y][x]="#";d.markers=d.markers.filter(m=>!(m.x===x&&m.y===y));
+  }else if(ferramenta==="chao"){linhas[y][x]=".";
+    d.markers=d.markers.filter(m=>!(m.x===x&&m.y===y&&m.type==="tocha"));
+  }else if(ferramenta==="tocha"){
+    linhas[y][x]="#";
+    d.markers=d.markers.filter(m=>!(m.x===x&&m.y===y));
+    d.markers.push({x,y,type:"tocha"});
+  }else if(ferramenta==="apagar"){
+    if(marcadorEm)d.markers=d.markers.filter(m=>m!==marcadorEm);else linhas[y][x]="#";
+  }else{
+    linhas[y][x]=".";
+    d.markers=d.markers.filter(m=>!(m.x===x&&m.y===y));
+    if(ferramenta==="entrada"||ferramenta==="saida")
+      d.markers=d.markers.filter(m=>m.type!==ferramenta);
+    d.markers.push({x,y,type:ferramenta});
+  }
+  d.grid=linhas.map(r=>r.join(""));salvar();desenhar();
+}
+function celulaDoEvento(ev){
+  const{w:W,h:H}=dims(cur()),r=$("board").getBoundingClientRect();
+  return{x:Math.floor((ev.clientX-r.left)/r.width*W),y:Math.floor((ev.clientY-r.top)/r.height*H)};
+}
+function moverHeroi(dx,dy){
+  if(!heroi||heroi.fim)return false;
+  const d=cur(),{w:W,h:H}=dims(d),x=heroi.x+dx,y=heroi.y+dy;
+  if(x<0||y<0||x>=W||y>=H||d.grid[y][x]==="#"){msg("🧱 Parede! O herói bateu de cara.");return false;}
+  heroi.x=x;heroi.y=y;heroi.passos++;
+  const m=d.markers.find(m=>m.x===x&&m.y===y),k=x+","+y;
+  if(m&&!heroi.usados.has(k)){
+    if(m.type==="armadilha"){heroi.hp-=2;heroi.usados.add(k);msg("⚠️ Armadilha! −2 HP.");}
+    else if(m.type==="inimigo"){heroi.hp-=1;heroi.usados.add(k);msg("👾 Inimigo! Você venceu, mas perdeu 1 HP.");}
+    else if(m.type==="chefe"){heroi.hp-=3;heroi.usados.add(k);msg("👹 O CHEFE! Vitória dura: −3 HP.");}
+    else if(m.type==="bau"){heroi.ouro+=10;heroi.usados.add(k);msg("🧰 Baú aberto: +10 de ouro!");}
+    else if(m.type==="saida"){
+      if(heroi.hp>0){heroi.fim=true;msg("🎉 Você escapou da masmorra em "+heroi.passos+" passos com "+heroi.ouro+" de ouro e "+heroi.hp+" HP!");}
+    }
+  }
+  if(heroi.hp<=0&&!heroi.fim){heroi.fim=true;msg("💀 O herói caiu na masmorra... Gere outra ou tente de novo!");}
+  desenhar();return true;
+}
+function exportarJSON(){
+  const d=cur(),{w:W,h:H}=dims(d);
+  return JSON.stringify({app:"dungeonforge",version:1,name:d.name,theme:d.theme,seed:d.seed,
+    w:W,h:H,rooms:d.rooms,gen:d.gen,grid:d.grid,markers:d.markers},null,2);
+}
+const ASCII_CHARS={porta:"+",armadilha:"^",bau:"$",inimigo:"i",chefe:"C",
+  entrada:"<",saida:">",tocha:"*"};
+function exportarASCII(){
+  const d=cur(),grade=d.grid.map(r=>r.split(""));
+  for(const m of d.markers)if(grade[m.y]&&grade[m.y][m.x]!==undefined)
+    grade[m.y][m.x]=ASCII_CHARS[m.type]||"?";
+  return grade.map(r=>r.join("")).join("\n");
+}
+function exportarPNG(){desenhar();return $("board").toDataURL("image/png");}
+function copiarSeed(){
+  const seed=String(cur().seed);
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(seed).catch(()=>{});
+  msg("📋 Seed "+seed+" copiada — mesma seed + mesmos parâmetros = mesma masmorra.");
+  return seed;
+}
+let zoom=1;
+function aplicarZoom(z){
+  zoom=Math.max(0.5,Math.min(2.5,z));
+  $("board").style.width=(zoom*100)+"%";
+  return zoom;
+}
+function baixar(nome,href){const a=document.createElement("a");a.href=href;a.download=nome;a.click();}
+function importarJSON(texto){
+  let obj;try{obj=JSON.parse(texto);}catch(e){throw new Error("arquivo não é JSON válido");}
+  if(!obj||obj.app!=="dungeonforge")throw new Error("JSON de outro aplicativo");
+  // formato conjunto {dungeons:[...]}: importa cada masmorra (grade ou seed+parâmetros)
+  if(Array.isArray(obj.dungeons)){
+    if(!obj.dungeons.length)throw new Error("conjunto sem masmorras");
+    let ultima=null;
+    for(const item of obj.dungeons){
+      if(item&&Array.isArray(item.grid))ultima=importarJSON(JSON.stringify(
+        Object.assign({app:"dungeonforge"},item)));
+      else if(item&&(item.seed!==undefined)){
+        const d=novaMasmorra(item.name||"Masmorra importada");
+        const p=item.params||item.gen||{};
+        d.w=Math.max(24,Math.min(96,Number(item.w||p.w)||48));
+        d.h=Math.max(18,Math.min(72,Number(item.h||p.h)||32));
+        d.theme=TEMAS[item.theme||p.theme]?item.theme||p.theme:"cripta";
+        gerar(d,Number(item.seed)||0,Number(p.rooms)||9,Number(p.roomMin)||4,
+          Number(p.roomMax)||8,Number(p.loops)||2);
+        state.sets.push(d);state.currentId=d.id;ultima=d;
+      }else throw new Error("masmorra do conjunto inválida");
+    }
+    heroi=null;salvar();sincronizarCampos();return ultima;
+  }
+  if(!Array.isArray(obj.grid)||obj.grid.length<12||obj.grid.length>96||
+     obj.grid.some(r=>typeof r!=="string"||r.length!==obj.grid[0].length||
+       r.length<16||r.length>120||/[^#.]/.test(r)))
+    throw new Error("grade da masmorra inválida");
+  const W=obj.grid[0].length,H=obj.grid.length;
+  if(!Array.isArray(obj.markers)||obj.markers.some(m=>!MARCADORES[m.type]||m.x<0||m.x>=W||m.y<0||m.y>=H))
+    throw new Error("marcadores inválidos");
+  const d=novaMasmorra(typeof obj.name==="string"&&obj.name?obj.name:"Masmorra importada");
+  d.theme=TEMAS[obj.theme]?obj.theme:"cripta";d.seed=Number(obj.seed)||0;
+  d.w=W;d.h=H;
+  d.rooms=Number(obj.rooms)||0;d.grid=obj.grid;d.markers=obj.markers;
+  if(obj.gen&&typeof obj.gen==="object")d.gen={rooms:Number(obj.gen.rooms)||9,
+    roomMin:Number(obj.gen.roomMin)||4,roomMax:Number(obj.gen.roomMax)||8,
+    loops:Number(obj.gen.loops)||0};
+  state.sets.push(d);state.currentId=d.id;heroi=null;salvar();sincronizarCampos();
+  return d;
+}
+
+function init(){
+  carregar();drawLiaInto($("mascot"));
+  const tools=$("tools");
+  for(const[valor,rotulo]of FERRAMENTAS){
+    const b=document.createElement("button");b.className="sec";b.textContent=rotulo;
+    b.dataset.tool=valor;if(valor===ferramenta)b.classList.add("ativo");
+    b.onclick=()=>{ferramenta=valor;
+      tools.querySelectorAll("button").forEach(x=>x.classList.toggle("ativo",x.dataset.tool===valor));};
+    tools.appendChild(b);
+  }
+  const rotulos=()=>{$("salasVal").textContent=$("salas").value;
+    $("larguraVal").textContent=$("largura").value;
+    $("alturaVal").textContent=$("altura").value;
+    $("salaMinVal").textContent=$("salaMin").value;
+    $("salaMaxVal").textContent=$("salaMax").value;
+    $("loopsVal").textContent=$("loops").value;};
+  window.__rotulos=rotulos;
+  ["salas","largura","altura","salaMin","salaMax","loops"]
+    .forEach(id=>$(id).addEventListener("input",rotulos));rotulos();
+  const gerarDaUI=()=>{
+    const d=cur();d.name=$("nome").value.trim()||d.name;d.theme=$("tema").value;
+    d.w=Number($("largura").value);d.h=Number($("altura").value);
+    gerar(d,Number($("seed").value)||0,Number($("salas").value),
+      Number($("salaMin").value),Number($("salaMax").value),Number($("loops").value));
+    heroi=null;salvar();sincronizarCampos();
+    const c=caminho(d);
+    msg("🎲 Masmorra gerada com a seed "+d.seed+": "+d.rooms+" salas, saída a "+c+" passos da entrada.");
+  };
+  document.querySelectorAll("#presetsTamanho button").forEach(b=>b.onclick=()=>{
+    const p=TAMANHOS[b.dataset.size];if(!p)return;
+    $("largura").value=p.w;$("altura").value=p.h;$("salas").value=p.rooms;
+    rotulos();gerarDaUI();
+  });
+  $("btnCopiarSeed").onclick=copiarSeed;
+  $("btnAscii").onclick=()=>{
+    baixar(cur().name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".txt",
+      URL.createObjectURL(new Blob([exportarASCII()],{type:"text/plain"})));
+    msg("🔤 ASCII exportado (# parede · . chão · < entrada · > saída · C chefe).");};
+  $("btnPng").onclick=()=>{
+    baixar(cur().name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".png",exportarPNG());
+    msg("🖼️ PNG exportado.");};
+  $("btnZoomIn").onclick=()=>aplicarZoom(zoom+0.25);
+  $("btnZoomOut").onclick=()=>aplicarZoom(zoom-0.25);
+  $("btnZoomFit").onclick=()=>aplicarZoom(1);
+  $("btnGerar").onclick=gerarDaUI;
+  $("btnAleatoria").onclick=()=>{$("seed").value=Math.floor(Math.random()*100000);gerarDaUI();};
+  $("nome").addEventListener("input",()=>{cur().name=$("nome").value;salvar();atualizarStats();renderBiblioteca();});
+  $("tema").addEventListener("change",()=>{cur().theme=$("tema").value;salvar();desenhar();});
+  const board=$("board");
+  board.addEventListener("pointerdown",ev=>{if(heroi)return;desenhando=true;
+    board.setPointerCapture(ev.pointerId);const c=celulaDoEvento(ev);aplicarFerramenta(c.x,c.y);});
+  board.addEventListener("pointermove",ev=>{if(!desenhando||heroi)return;
+    const c=celulaDoEvento(ev);aplicarFerramenta(c.x,c.y);});
+  board.addEventListener("pointerup",()=>desenhando=false);
+  $("btnTestar").onclick=()=>{
+    const ini=cur().markers.find(m=>m.type==="entrada");
+    if(!ini){msg("Coloque uma entrada 🏁 antes de testar.");return;}
+    if(caminho(cur())<0){msg("⚠️ A saída não é alcançável a partir da entrada — ajuste o mapa antes.");return;}
+    heroi={x:ini.x,y:ini.y,hp:10,ouro:0,passos:0,usados:new Set(),fim:false};
+    msg("🧙 O herói entrou na masmorra. Boa sorte!");desenhar();
+  };
+  $("btnSairTeste").onclick=()=>{heroi=null;msg("Teste encerrado.");desenhar();};
+  document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>{
+    const[dx,dy]=b.dataset.dir.split(",").map(Number);moverHeroi(dx,dy);});
+  document.addEventListener("keydown",ev=>{
+    if(!heroi||/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;
+    const mapa={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
+      w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+    const dir=mapa[ev.key]||mapa[ev.key.toLowerCase()];
+    if(dir){ev.preventDefault();moverHeroi(dir[0],dir[1]);}
+  });
+  $("btnNova").onclick=()=>{const d=novaMasmorra("Nova masmorra");gerar(d,Math.floor(Math.random()*100000),9,4,8,2);
+    state.sets.push(d);state.currentId=d.id;heroi=null;salvar();sincronizarCampos();msg("Nova masmorra criada e gerada.");};
+  $("btnDuplicar").onclick=()=>{const c=JSON.parse(JSON.stringify(cur()));
+    c.id=uid++;c.name+=" (cópia)";state.sets.push(c);state.currentId=c.id;heroi=null;
+    salvar();sincronizarCampos();msg("Masmorra duplicada.");};
+  $("btnExcluir").onclick=()=>{
+    if(state.sets.length<=1){msg("A biblioteca precisa de pelo menos uma masmorra.");return;}
+    state.sets=state.sets.filter(s=>s.id!==state.currentId);
+    state.currentId=state.sets[0].id;heroi=null;salvar();sincronizarCampos();msg("Masmorra excluída.");};
+  $("btnExportar").onclick=()=>{
+    const blob=new Blob([exportarJSON()],{type:"application/json"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download=cur().name.toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json";a.click();
+    URL.revokeObjectURL(a.href);msg("⬇️ JSON exportado.");};
+  $("btnImportar").onclick=()=>$("arquivo").click();
+  $("arquivo").addEventListener("change",async ev=>{
+    const f=ev.target.files[0];if(!f)return;
+    try{const d=importarJSON(await f.text());msg("⬆️ “"+d.name+"” importada!");}
+    catch(e){msg("❌ Importação recusada: "+e.message+".");}
+    ev.target.value="";
+  });
+  sincronizarCampos();
+  msg("🏰 Exemplo “Masmorra de Aurel” carregado (seed 42). Gere a sua ou entre para testar!");
+}
+window.DungeonForge={state:()=>state,cur,caminho,conectividade,gerar,moverHeroi,
+  exportarJSON,importarJSON,exportarASCII,exportarPNG,copiarSeed,aplicarZoom,
+  zoom:()=>zoom,dims,
+  heroi:()=>heroi,aplicarFerramenta,setFerramenta:t=>{ferramenta=t;}};
+init();
+</script>
+</body>
+</html>
